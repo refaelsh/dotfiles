@@ -41,4 +41,3 @@ Preconditions:
 - Ghostty wrapper settings evaluate as one-element lists because the key-value module type stores every value as a list. Assert the lists.
 - Super+Shift+q kills a window. This xmonad config does not bind quit. Do not require a quit key.
 - Discord is commented out of startup. Do not require a Discord spawn.
-- The brave-browser eval warning on stderr is not a failed key check.

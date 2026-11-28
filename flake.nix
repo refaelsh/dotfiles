@@ -9,8 +9,10 @@
     import-tree.url = "github:vic/import-tree";
 
     # Intentionally no nixpkgs.follows for nixvim: upstream tests against its
-    # own pin and warns if you override it. System packages are shared instead
-    # via programs.nixvim.nixpkgs.useGlobalPackages in the nixvim module.
+    # own pin and warns if you override it. The nixvim module leaves
+    # programs.nixvim.nixpkgs.useGlobalPackages off so Neovim is built with
+    # that same pin. Sharing this system's pkgs is what the release check
+    # warns about once nixos-unstable's release moves ahead of Nixvim's pin.
     nixvim.url = "github:nix-community/nixvim";
 
     wrappers.url = "github:Lassulus/wrappers";
@@ -23,13 +25,6 @@
     # not ship a Linux desktop app; this flake is the NixOS install path.
     grok-bot.url = "github:jordangarrison/grok-bot-flake";
     grok-bot.inputs.nixpkgs.follows = "nixpkgs";
-
-    # nixpkgs removed brave: a browser needs a committer among its maintainers,
-    # and brave had none. This flake is the same package, kept by its previous
-    # nixpkgs maintainer. It follows this nixpkgs so the wrapper links current
-    # system libraries. Drop the input once pkgs.brave is a real package again.
-    brave-browser.url = "git+https://codeberg.org/buckley310/brave-browser-nix";
-    brave-browser.inputs.nixpkgs.follows = "nixpkgs";
 
     # Weekly prebuilt nix-index. A hand-run `nix-index` leaves
     # ~/.cache/nix-index/files stale, so command-not-found and comma

@@ -10,16 +10,15 @@ in
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let
       brave-wrapped = wrappers.lib.wrapPackage {
         inherit pkgs;
 
-        # pkgs.brave is a throw in this nixpkgs. The derivation comes from the
-        # brave-browser flake input.
-        package = inputs.brave-browser.packages.${pkgs.stdenv.hostPlatform.system}.brave;
+        # nixpkgs ships brave again. The old community flake only warned that
+        # it is no longer updated. The desktop file is still brave-browser.desktop.
+        package = pkgs.brave;
 
         # Do not pass --disable-background-networking. That Chromium switch is
         # for benchmark/test runs: it turns off the extension updater, GCM, and

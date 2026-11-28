@@ -1,25 +1,5 @@
 {
   "nodes": {
-    "brave-browser": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795302764,
-        "narHash": "sha256-an1OpVZ8pWndQUK4GQ7mB6P9XhqCAtdU1HFTkhnBkac=",
-        "ref": "refs/heads/main",
-        "rev": "e8475c3ecce6e04ddb71229a63e32aa51d9f7a65",
-        "revCount": 10,
-        "type": "git",
-        "url": "https://codeberg.org/buckley310/brave-browser-nix"
-      },
-      "original": {
-        "type": "git",
-        "url": "https://codeberg.org/buckley310/brave-browser-nix"
-      }
-    },
     "bun2nix": {
       "inputs": {
         "flake-parts": [
@@ -301,7 +281,6 @@
     },
     "root": {
       "inputs": {
-        "brave-browser": "brave-browser",
         "cursor": "cursor",
         "flake-parts": "flake-parts",
         "grok-bot": "grok-bot",

@@ -51,5 +51,4 @@ Preconditions:
 - Starship's init call is the string `starship init bash`. A comment that merely mentions Starship does not satisfy `--before`.
 - fzf colors include the prompt character `❯`. The contains string is `prompt='❯ '`.
 - Package queries instantiate `environment.systemPackages` and can take several minutes. They must not print `building `.
-- `nix eval` may warn that the buckley310 brave-browser flake is no longer updated. Exit code 0 is still success.
 - Untracked nix files are invisible until staged. Unstage them after the check.

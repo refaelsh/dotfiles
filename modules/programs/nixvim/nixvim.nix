@@ -4,7 +4,6 @@
     {
       config,
       lib,
-      pkgs,
       ...
     }:
     {
@@ -17,12 +16,22 @@
           ./_keymaps.nix
           ./_opts.nix
           ./_plugins
+          # vim-nix has to come from Nixvim's package set. The pkgs argument
+          # of this host module is nixos-unstable, which is not the pin Nixvim
+          # was tested against.
+          (
+            { pkgs, ... }:
+            {
+              extraPlugins = [ pkgs.vimPlugins.vim-nix ];
+            }
+          )
         ];
 
-        # Reuse the host NixOS pkgs set for plugins and tools so neovim does
-        # not pull a second full nixpkgs evaluation. Prefer this over forcing
-        # inputs.nixvim.inputs.nixpkgs.follows (which nixvim explicitly warns against).
-        nixpkgs.useGlobalPackages = true;
+        # Nixvim's main branch is tested against the nixpkgs pin in its flake.
+        # That pin's release can lag nixos-unstable. Turning this on builds
+        # Neovim with this system's pkgs, which is the mismatch the release
+        # check warns about, and it can break the build.
+        nixpkgs.useGlobalPackages = false;
 
         enable = true;
         defaultEditor = true;
@@ -44,10 +53,6 @@
           maplocalleader = " ";
           have_nerd_font = true;
         };
-
-        extraPlugins = with pkgs.vimPlugins; [
-          vim-nix
-        ];
 
         extraConfigLua = # lua
           ''

@@ -58,13 +58,7 @@ Doctor fails when there is no instance, the scratch marker is missing, the flake
 
 `nixos-version` on the booted system can differ from the flake under review. Doctor does not compare them.
 
-`nix eval` prints this on stderr while the brave-browser input is still wired in:
-
-```text
-evaluation warning: The buckley310/brave-browser-nix flake is no longer updated, because nixpkgs has re-added their brave package.
-```
-
-The helper stores that stderr and still succeeds when the exit code is 0. Do not treat the warning as a failed doctor, and do not edit the brave input as part of driving a journey.
+The helper stores stderr and still succeeds when the exit code is 0. Do not treat stderr text as a failed doctor, and do not edit the flake while driving a journey.
 
 ## Drive
 
@@ -111,7 +105,7 @@ Each assert also writes `<artifact>.meta` (run id, flake, nixpkgs rev, booted pa
 
 A proof exercises the configuration `update.sh` would activate. Capture the command's stdout and the assertion, not only `ok`. For bash aliases the proof is the evaluated alias map. For prompt order the proof is the init script plus `before_index` and `after_index` in the meta file. For activation the proof is `activation.out`, which records `/run/current-system` and the flake's `result` symlinks at launch and at the end of the drive. Those paths must match. Eval does not open a terminal, so a rendered prompt is not the proof.
 
-There is no mock. The brave-browser warning is real stderr from the locked input. A dry-run flag is not used. Passing eval does not mean the booted generation matches the flake, and it does not mean dwm, xmonad, or a wrapper binary was compiled.
+There is no mock. A dry-run flag is not used. Passing eval does not mean the booted generation matches the flake, and it does not mean dwm, xmonad, or a wrapper binary was compiled.
 
 ## Cleanup
 
