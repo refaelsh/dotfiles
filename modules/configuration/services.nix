@@ -2,12 +2,43 @@
 {
   # Simple dendritic feature — exactly matches your old nixos/services.nix
   flake.nixosModules.services =
-    { ... }:
+    { pkgs, ... }:
     {
       services = {
         # hledger-web.enable = true;
         libinput.enable = true;
-        thermald.enable = true;
+        # Dell's firmware passive trip for this Vostro 3590 is 80 °C.
+        # With no config file, thermald runs --adaptive, that mode falls
+        # back to the firmware table, and the i5-10210U is slowed there.
+        # Factorio's update rate follows that clock, so the game crawls
+        # while the package is still under its 100 °C critical limit.
+        # This file keeps thermald and moves only the CPU passive trip
+        # to 95 °C. The EC still runs the fan. The chip's own thermal
+        # control still starts near 97 °C.
+        thermald = {
+          enable = true;
+          configFile = pkgs.writeText "thermal-conf.xml" ''
+            <?xml version="1.0"?>
+            <ThermalConfiguration>
+              <Platform>
+                <Name>Vostro 3590 CPU passive 95C</Name>
+                <ProductName>Vostro 3590</ProductName>
+                <Preference>QUIET</Preference>
+                <ThermalZones>
+                  <ThermalZone>
+                    <Type>cpu</Type>
+                    <TripPoints>
+                      <TripPoint>
+                        <Temperature>95000</Temperature>
+                        <type>passive</type>
+                      </TripPoint>
+                    </TripPoints>
+                  </ThermalZone>
+                </ThermalZones>
+              </Platform>
+            </ThermalConfiguration>
+          '';
+        };
 
         # Pull Dell BIOS, ME, and NVMe firmware from LVFS. This laptop has
         # no other firmware-update path; without fwupd those updates never
