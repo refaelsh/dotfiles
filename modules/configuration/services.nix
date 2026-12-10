@@ -2,42 +2,68 @@
 {
   # Simple dendritic feature — exactly matches your old nixos/services.nix
   flake.nixosModules.services =
-    { pkgs, ... }:
+    { pkgs, lib, ... }:
+    let
+      # Dell's firmware passive trip on B0D4 is 80 °C. A trip with no
+      # SensorType is rejected ("invalid sensor type"), and thermald
+      # then keeps that firmware control. Above 80 °C it drops the
+      # i5-10210U to its 1.6 GHz base clock, which is what makes
+      # Factorio slow. This file names the package sensor and the
+      # B0D4 zone, and starts passive cooling only at 95 °C.
+      # --ignore-default-control is required: without it thermald
+      # still applies the firmware CPU control beside the file.
+      # The EC still runs the fan. The chip's own thermal control
+      # still starts near 97 °C, and the critical limit stays 100 °C.
+      thermalConf = pkgs.writeText "thermal-conf.xml" ''
+        <?xml version="1.0"?>
+        <ThermalConfiguration>
+          <Platform>
+            <Name>Vostro 3590 CPU passive 95C</Name>
+            <ProductName>Vostro 3590</ProductName>
+            <Preference>QUIET</Preference>
+            <ThermalZones>
+              <ThermalZone>
+                <Type>cpu</Type>
+                <TripPoints>
+                  <TripPoint>
+                    <SensorType>x86_pkg_temp</SensorType>
+                    <Temperature>95000</Temperature>
+                    <type>passive</type>
+                    <ControlType>SEQUENTIAL</ControlType>
+                    <CoolingDevice>
+                      <type>rapl_controller</type>
+                      <SamplingPeriod>5</SamplingPeriod>
+                    </CoolingDevice>
+                  </TripPoint>
+                </TripPoints>
+              </ThermalZone>
+              <ThermalZone>
+                <Type>B0D4</Type>
+                <TripPoints>
+                  <TripPoint>
+                    <SensorType>B0D4</SensorType>
+                    <Temperature>95000</Temperature>
+                    <type>passive</type>
+                    <ControlType>SEQUENTIAL</ControlType>
+                    <CoolingDevice>
+                      <type>rapl_controller</type>
+                      <SamplingPeriod>5</SamplingPeriod>
+                    </CoolingDevice>
+                  </TripPoint>
+                </TripPoints>
+              </ThermalZone>
+            </ThermalZones>
+          </Platform>
+        </ThermalConfiguration>
+      '';
+    in
     {
       services = {
         # hledger-web.enable = true;
         libinput.enable = true;
-        # Dell's firmware passive trip for this Vostro 3590 is 80 °C.
-        # With no config file, thermald runs --adaptive, that mode falls
-        # back to the firmware table, and the i5-10210U is slowed there.
-        # Factorio's update rate follows that clock, so the game crawls
-        # while the package is still under its 100 °C critical limit.
-        # This file keeps thermald and moves only the CPU passive trip
-        # to 95 °C. The EC still runs the fan. The chip's own thermal
-        # control still starts near 97 °C.
         thermald = {
           enable = true;
-          configFile = pkgs.writeText "thermal-conf.xml" ''
-            <?xml version="1.0"?>
-            <ThermalConfiguration>
-              <Platform>
-                <Name>Vostro 3590 CPU passive 95C</Name>
-                <ProductName>Vostro 3590</ProductName>
-                <Preference>QUIET</Preference>
-                <ThermalZones>
-                  <ThermalZone>
-                    <Type>cpu</Type>
-                    <TripPoints>
-                      <TripPoint>
-                        <Temperature>95000</Temperature>
-                        <type>passive</type>
-                      </TripPoint>
-                    </TripPoints>
-                  </ThermalZone>
-                </ThermalZones>
-              </Platform>
-            </ThermalConfiguration>
-          '';
+          configFile = thermalConf;
         };
 
         # Pull Dell BIOS, ME, and NVMe firmware from LVFS. This laptop has
@@ -186,6 +212,14 @@
           };
         };
       };
+
+      # The thermald module's ExecStart stops at --config-file. The
+      # firmware CPU control still runs unless --ignore-default-control
+      # is added, and that flag is not a module option.
+      systemd.services.thermald.serviceConfig.ExecStart = lib.mkForce [
+        ""
+        "${pkgs.thermald}/sbin/thermald --systemd --dbus-enable --ignore-default-control --config-file ${thermalConf}"
+      ];
 
       # Keep crash dumps but bound their flash use. Chrome/Brave child
       # processes have been writing cores here; unbounded Storage=external
