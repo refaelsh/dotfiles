@@ -96,11 +96,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797587415,
-        "narHash": "sha256-EI6y4bbMB5Ve2Dhcq58gXg3MXMgxvkoDfGyT2B8swoU=",
+        "lastModified": 1797759183,
+        "narHash": "sha256-sue5HdixF5Qw3yPiSKgIYTm1/nkSSIGtFbD4LO3E5Cs=",
         "owner": "jordangarrison",
         "repo": "grok-bot-flake",
-        "rev": "f8b13384c894b30d8233f947236a9db1052c90cb",
+        "rev": "a5665be2fbef306127107a8fb8f7042c1aab3d84",
         "type": "github"
       },
       "original": {
@@ -134,11 +134,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1797714271,
-        "narHash": "sha256-6fIo35HJMhRZlcoOUQZy0DiWpS49cfN54qXWzQ5dQ0U=",
+        "lastModified": 1797765218,
+        "narHash": "sha256-8PgsEoiLdIy7XZ0ET8WMVpYt9OR8FIYdNXTB9omg9kY=",
         "owner": "numtide",
         "repo": "llm-agents.nix",
-        "rev": "7fb73ae249ca0813e14bd6f7ba93c72bead3f0ef",
+        "rev": "413e23fe4d8be2d4316dfb80a2049beefc77c26a",
         "type": "github"
       },
       "original": {
@@ -154,11 +154,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797180189,
-        "narHash": "sha256-hhm/mu8BU4J3NYffSz8I7B/NChaKE8M5kbU0f/xFMGY=",
+        "lastModified": 1797756384,
+        "narHash": "sha256-Bv8nKtl0ILD7Eat593E3jH4DOqHkiimDMb+G9YbQN5A=",
         "owner": "nix-community",
         "repo": "nix-index-database",
-        "rev": "994c41041a6b4f1e58d01fe07f69a881553678e7",
+        "rev": "4894db370ace3c3b695b176365a012301beff053",
         "type": "github"
       },
       "original": {
