@@ -22,6 +22,78 @@
       inputs.self.nixosModules.nixos
 
       # KBDD overlay
+      ({ ... }:
+      let
+        # Nixvim builds Neovim from its own nixpkgs pin while
+        # programs.nixvim.nixpkgs.useGlobalPackages is false. The host
+        # overlay does not reach that package set. Neovim runs
+        # cmake-language-server install checks, and those checks need
+        # cmake-format from the same pin.
+        cmakeFormatOverlay =
+          _final: prev:
+          let
+            lib = prev.lib;
+            # cmake-language-server takes this top-level package. It is not
+            # an attribute of python3Packages, so the override belongs here
+            # rather than in pythonPackagesExtensions.
+            cmakeFormatExpr = builtins.readFile (prev.path + "/pkgs/by-name/cm/cmake-format/package.nix");
+            # The PyPI wheel installs distribution metadata named cmakelang.
+            # The derivation pname is cmake-format, so the metadata check
+            # cannot find cmake-format and the build fails. Build the GitHub
+            # source instead, keep the first setup() call, and rename that
+            # distribution to cmake-format. The import name stays cmakelang.
+            # Do this only while nixpkgs still fetches the cmakelang wheel.
+            # Evaluation stops once that fetch is gone, so this overlay is
+            # deleted with the nixpkgs fix.
+            cmakeFormatFetchesCmakelangWheel =
+              lib.hasInfix "fetchPypi" cmakeFormatExpr
+              && lib.hasInfix ''pname = "cmakelang"'' cmakeFormatExpr;
+          in
+          {
+            cmake-format = lib.throwIf (!cmakeFormatFetchesCmakelangWheel) ''
+              nixpkgs cmake-format no longer fetches a cmakelang wheel.
+              Delete the cmake-format overlay in modules/hosts/refael-nixos.nix.
+            '' (prev.python3Packages.buildPythonApplication {
+              pname = "cmake-format";
+              version = "0.6.13";
+              pyproject = true;
+
+              src = prev.fetchFromGitHub {
+                owner = "cheshirekow";
+                repo = "cmake_format";
+                tag = "v0.6.13";
+                hash = "sha256-bJMO+ijy1kUzGrmrUbkETsUpMU5rYE9KOksRqMt7CYs=";
+              };
+
+              # The repository setup.py calls setup() once per published
+              # distribution. A PEP 517 build accepts one call. The first
+              # call installs the module and the console scripts.
+              postPatch = ''
+                awk '/^setup\(/ { count++; if (count == 2) exit } { print }' setup.py > setup.py.tmp
+                mv setup.py.tmp setup.py
+                substituteInPlace setup.py \
+                  --replace-fail \
+                    'name="cmakelang"' \
+                    'name="cmake-format"'
+              '';
+
+              build-system = [ prev.python3Packages.setuptools ];
+
+              dependencies = with prev.python3Packages; [
+                jinja2
+                pyyaml
+                six
+              ];
+
+              pythonImportsCheck = [ "cmakelang" ];
+
+              nativeInstallCheckInputs = [ prev.versionCheckHook ];
+              doInstallCheck = true;
+
+              meta = prev.cmake-format.meta;
+            });
+          };
+      in
       {
         nixpkgs.overlays = [
           (
@@ -81,73 +153,11 @@
               );
             }
           )
-          (
-            _final: prev:
-            let
-              lib = prev.lib;
-              # cmake-language-server takes this top-level package. It is not
-              # an attribute of python3Packages, so the override belongs here
-              # rather than in pythonPackagesExtensions.
-              cmakeFormatExpr = builtins.readFile (prev.path + "/pkgs/by-name/cm/cmake-format/package.nix");
-              # The PyPI wheel installs distribution metadata named cmakelang.
-              # The derivation pname is cmake-format, so the metadata check
-              # cannot find cmake-format and the build fails. Build the GitHub
-              # source instead, keep the first setup() call, and rename that
-              # distribution to cmake-format. The import name stays cmakelang.
-              # Do this only while nixpkgs still fetches the cmakelang wheel.
-              # Evaluation stops once that fetch is gone, so this overlay is
-              # deleted with the nixpkgs fix.
-              cmakeFormatFetchesCmakelangWheel =
-                lib.hasInfix "fetchPypi" cmakeFormatExpr
-                && lib.hasInfix ''pname = "cmakelang"'' cmakeFormatExpr;
-            in
-            {
-              cmake-format = lib.throwIf (!cmakeFormatFetchesCmakelangWheel) ''
-                nixpkgs cmake-format no longer fetches a cmakelang wheel.
-                Delete the cmake-format overlay in modules/hosts/refael-nixos.nix.
-              '' (prev.python3Packages.buildPythonApplication {
-                pname = "cmake-format";
-                version = "0.6.13";
-                pyproject = true;
-
-                src = prev.fetchFromGitHub {
-                  owner = "cheshirekow";
-                  repo = "cmake_format";
-                  tag = "v0.6.13";
-                  hash = "sha256-bJMO+ijy1kUzGrmrUbkETsUpMU5rYE9KOksRqMt7CYs=";
-                };
-
-                # The repository setup.py calls setup() once per published
-                # distribution. A PEP 517 build accepts one call. The first
-                # call installs the module and the console scripts.
-                postPatch = ''
-                  awk '/^setup\(/ { count++; if (count == 2) exit } { print }' setup.py > setup.py.tmp
-                  mv setup.py.tmp setup.py
-                  substituteInPlace setup.py \
-                    --replace-fail \
-                      'name="cmakelang"' \
-                      'name="cmake-format"'
-                '';
-
-                build-system = [ prev.python3Packages.setuptools ];
-
-                dependencies = with prev.python3Packages; [
-                  jinja2
-                  pyyaml
-                  six
-                ];
-
-                pythonImportsCheck = [ "cmakelang" ];
-
-                nativeInstallCheckInputs = [ prev.versionCheckHook ];
-                doInstallCheck = true;
-
-                meta = prev.cmake-format.meta;
-              });
-            }
-          )
+          cmakeFormatOverlay
         ];
-      }
+
+        programs.nixvim.nixpkgs.overlays = [ cmakeFormatOverlay ];
+      })
     ];
   };
 }
