@@ -24,11 +24,12 @@
       # KBDD overlay
       ({ ... }:
       let
-        # Nixvim builds Neovim from its own nixpkgs pin while
-        # programs.nixvim.nixpkgs.useGlobalPackages is false. The host
-        # overlay does not reach that package set. Neovim runs
-        # cmake-language-server install checks, and those checks need
-        # cmake-format from the same pin.
+        # This overlay applies only to Nixvim's package set. The host
+        # nixpkgs ships a fixed cmake-format recipe. Nixvim builds Neovim
+        # from its own nixpkgs pin while
+        # programs.nixvim.nixpkgs.useGlobalPackages is false. That pin's
+        # cmake-language-server install checks need cmake-format from the
+        # same pin, which still has the broken recipe.
         cmakeFormatOverlay =
           _final: prev:
           let
@@ -42,16 +43,16 @@
             # cannot find cmake-format and the build fails. Build the GitHub
             # source instead, keep the first setup() call, and rename that
             # distribution to cmake-format. The import name stays cmakelang.
-            # Do this only while nixpkgs still fetches the cmakelang wheel.
-            # Evaluation stops once that fetch is gone, so this overlay is
-            # deleted with the nixpkgs fix.
+            # Do this only while Nixvim's nixpkgs pin still fetches the
+            # cmakelang wheel. Evaluation stops once that pin no longer
+            # fetches the wheel, so this overlay is deleted with the fix.
             cmakeFormatFetchesCmakelangWheel =
               lib.hasInfix "fetchPypi" cmakeFormatExpr
               && lib.hasInfix ''pname = "cmakelang"'' cmakeFormatExpr;
           in
           {
             cmake-format = lib.throwIf (!cmakeFormatFetchesCmakelangWheel) ''
-              nixpkgs cmake-format no longer fetches a cmakelang wheel.
+              Nixvim's nixpkgs pin no longer fetches a cmakelang wheel for cmake-format.
               Delete the cmake-format overlay in modules/hosts/refael-nixos.nix.
             '' (prev.python3Packages.buildPythonApplication {
               pname = "cmake-format";
@@ -153,7 +154,6 @@
               );
             }
           )
-          cmakeFormatOverlay
         ];
 
         programs.nixvim.nixpkgs.overlays = [ cmakeFormatOverlay ];
