@@ -80,6 +80,11 @@
         # unused blocks instead of running out of clean flash for new writes.
         fstrim.enable = true;
 
+        # Private network between this computer and the other devices on
+        # the same tailnet, without forwarding ports on the router. Sign in
+        # once with "sudo tailscale up"; Tailscale remembers it afterwards.
+        tailscale.enable = true;
+
         # SMART monitoring for the SK hynix BC501. This OEM NVMe has a
         # modest endurance rating; warn on the console if the drive reports
         # failing attributes instead of discovering wear only after I/O errors.

@@ -101,6 +101,15 @@
           networks = [ networkName ];
           # Only local processes, including Tailscale Serve, can connect
           # directly to Nightscout.
+          #
+          # Once Tailscale is signed in, enable HTTPS certificates for the
+          # tailnet, then run:
+          #   sudo tailscale serve --bg --https=443 http://127.0.0.1:1337
+          # Tailscale saves that setting across restarts and its daemon
+          # handles the HTTPS connections itself, so no firewall port needs
+          # to be opened. Keeping these steps manual lets the system
+          # activate before the first sign-in or before HTTPS certificates
+          # are enabled.
           ports = [ "127.0.0.1:1337:1337" ];
           extraOptions = [
             "--secret=${podmanSecretName},target=nightscout_api_secret,uid=1000,gid=1000,mode=0400"
@@ -123,16 +132,6 @@
           };
         };
       };
-
-      # Private access without router port forwarding. Sign in once with
-      # "sudo tailscale up", enable HTTPS certificates for the tailnet,
-      # then run:
-      #   sudo tailscale serve --bg --https=443 http://127.0.0.1:1337
-      # Tailscale saves that setting across restarts and its daemon handles
-      # the HTTPS connections itself, so no firewall port needs to be
-      # opened. Keeping these steps manual lets the system activate before
-      # the first sign-in or before HTTPS certificates are enabled.
-      services.tailscale.enable = true;
 
       systemd.services.nightscout-prepare = {
         description = "Prepare Nightscout secret, data directory, and container network";
