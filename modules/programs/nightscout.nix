@@ -1,18 +1,19 @@
 { ... }:
 {
-  # Nightscout stores glucose readings uploaded by the LinX CGM phone app
-  # and serves them back through its HTTP API, so past days can be read
-  # and graphed later. The phone only needs to reach this machine when it
-  # uploads, so nothing here has to be real time.
+  # Nightscout stores glucose readings from the LinX CGM and serves them
+  # back through its HTTP API, so past days can be read and graphed later.
+  # This is for keeping history, so nothing here has to be real time.
   #
   # Nightscout and its MongoDB database run as containers from the pinned
   # official images. The native NixOS packaging of Nightscout is an old
   # example that no longer builds, and the container images are the
   # supported way to run the current release.
   #
-  # Nightscout is published on 127.0.0.1 only. The phone reaches it from
-  # home or away through Tailscale Serve, which provides HTTPS solely
-  # inside the private tailnet.
+  # Nightscout is published on 127.0.0.1 only. The LinX app does not
+  # upload from the phone: it hands the address and secret to MicroTech's
+  # cloud, and those servers do the uploading. Tailscale Funnel therefore
+  # gives Nightscout a public HTTPS address, because a private tailnet
+  # address is unreachable for them.
   flake.nixosModules.nightscout =
     {
       config,
@@ -32,7 +33,7 @@
       nightscoutContainer = "nightscout";
 
       # Creates the API secret once and keeps it. Later starts reuse the
-      # same file, so the phone and any reader keep working. The secret is
+      # same file, so the uploader and any reader keep working. The secret is
       # 48 hex characters, which meets Nightscout's minimum of 12 letters
       # and digits and avoids special characters that uploaders mishandle.
       prepare = pkgs.writeShellApplication {
@@ -99,17 +100,18 @@
           image = "docker.io/nightscout/cgm-remote-monitor:15.0.9@sha256:28ec928271a293745724f934df2ed9f2cddaf66442de734c2780662171b611a2";
           dependsOn = [ mongoContainer ];
           networks = [ networkName ];
-          # Only local processes, including Tailscale Serve, can connect
+          # Only local processes, including Tailscale Funnel, can connect
           # directly to Nightscout.
           #
           # Once Tailscale is signed in, enable HTTPS certificates for the
           # tailnet, then run:
-          #   sudo tailscale serve --bg --https=443 http://127.0.0.1:1337
+          #   sudo tailscale funnel --bg --https=443 http://127.0.0.1:1337
+          # The first run prints a link for allowing Funnel on the tailnet.
           # Tailscale saves that setting across restarts and its daemon
-          # handles the HTTPS connections itself, so no firewall port needs
-          # to be opened. Keeping these steps manual lets the system
-          # activate before the first sign-in or before HTTPS certificates
-          # are enabled.
+          # handles the HTTPS connections itself, so no firewall port or
+          # router forwarding is needed. Keeping these steps manual lets
+          # the system activate before the first sign-in or before HTTPS
+          # certificates are enabled.
           ports = [ "127.0.0.1:1337:1337" ];
           extraOptions = [
             "--secret=${podmanSecretName},target=nightscout_api_secret,uid=1000,gid=1000,mode=0400"
@@ -127,7 +129,8 @@
             API_SECRET_FILE = "/run/secrets/nightscout_api_secret";
             DISPLAY_UNITS = "mg/dl";
             # "denied" is the value Nightscout accepts for requiring a
-            # token or the API secret on every read.
+            # token or the API secret on every read. Keep it, because
+            # Funnel makes the site reachable from the internet.
             AUTH_DEFAULT_ROLES = "denied";
           };
         };
